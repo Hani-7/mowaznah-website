@@ -28,4 +28,20 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://mowaznah.com/download/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mowaznah.com/download/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mowaznah.com/en/download/"/>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mowaznah.com/en/download/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://mowaznah.com/download/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mowaznah.com/en/download/"/>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
 </urlset>
