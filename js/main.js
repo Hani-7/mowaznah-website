@@ -9,16 +9,18 @@
         needName: 'Please enter your name',
         needPhone: 'Please enter a valid mobile number (05xxxxxxxx)',
         sep: ', ',
-        intro: 'Hello, I would like a quote for Mowaznah POS & Accounting.',
-        name: 'Name', phone: 'Mobile', business: 'Business', city: 'City', type: 'Business type', devices: 'Cashier devices', notes: 'Notes'
+        intro: 'Hello, I would like a demo of Mowaznah.',
+        name: 'Name', phone: 'Mobile', business: 'Business', city: 'City', type: 'Business type', plan: 'Plan', notes: 'Notes',
+        addrEmpty: 'Type your shop address', addrBad: 'Lowercase English letters, numbers and hyphens only (3 to 30)'
       }
     : {
         screen: 'شاشة ',
         needName: 'اكتب اسمك',
         needPhone: 'اكتب رقم جوال صحيح (05xxxxxxxx)',
         sep: '، ',
-        intro: 'السلام عليكم، أرغب في عرض سعر لنظام موازنة المحاسبي.',
-        name: 'الاسم', phone: 'الجوال', business: 'المنشأة', city: 'المدينة', type: 'النشاط', devices: 'عدد أجهزة الكاشير', notes: 'ملاحظات'
+        intro: 'السلام عليكم، أرغب في عرض لنظام موازنة.',
+        name: 'الاسم', phone: 'الجوال', business: 'المنشأة', city: 'المدينة', type: 'النشاط', plan: 'الخطة', notes: 'ملاحظات',
+        addrEmpty: 'اكتب عنوان محلك', addrBad: 'العنوان حروف إنجليزية صغيرة وأرقام وشرطة فقط (من 3 إلى 30)'
       };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -143,11 +145,74 @@
       data.business.trim() && `${T.business}: ${data.business.trim()}`,
       data.city.trim() && `${T.city}: ${data.city.trim()}`,
       `${T.type}: ${data.type}`,
-      `${T.devices}: ${data.devices}`,
+      `${T.plan}: ${data.plan}`,
       data.notes.trim() && `${T.notes}: ${data.notes.trim()}`
     ].filter(Boolean);
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
   });
+
+  // الأسعار: شهري أو سنوي — يغيّر الأرقام ورابط التسجيل
+  const cycles = $$('.billing [data-cycle]');
+  const setCycle = (cycle) => {
+    cycles.forEach((b) => {
+      const on = b.dataset.cycle === cycle;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    $$('.plans [data-monthly]').forEach((el) => { el.textContent = el.dataset[cycle]; });
+    $$('.plans a[data-plan]').forEach((a) => {
+      const url = new URL(a.href);
+      url.searchParams.set('cycle', cycle);
+      a.href = url.toString();
+    });
+  };
+  cycles.forEach((b) => {
+    b.addEventListener('click', () => setCycle(b.dataset.cycle));
+    b.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      const other = cycles.find((c) => c !== b);
+      setCycle(other.dataset.cycle);
+      other.focus();
+    });
+  });
+  if (cycles.length) setCycle('yearly');
+
+  // نافذة الدخول: عنوان المحل (<اسم>.mowaznah.com) أو البريد، وآخر عنوان على هذا الجهاز بضغطة.
+  // الروابط نفسها تفتح صفحة الدخول لو المتصفح بدون <dialog>.
+  const dlg = $('#loginDlg');
+  if (dlg && typeof dlg.showModal === 'function') {
+    const LAST = 'mowaznah_shop';
+    const shopUrl = (name) => `https://${name}.mowaznah.com/login`;
+    const readLast = () => { try { return localStorage.getItem(LAST) || ''; } catch { return ''; } };
+    const form = $('#shopForm'), input = $('#shopAddr'), err = $('#shopErr'), last = $('#lastShop');
+    const showErr = (msg) => { err.textContent = msg; err.hidden = !msg; input.closest('.addr').classList.toggle('bad', !!msg); };
+    const open = (e) => {
+      e.preventDefault();
+      const name = readLast();
+      last.hidden = !name;
+      if (name) { last.href = shopUrl(name); $('#lastShopName').textContent = `${name}.mowaznah.com`; input.value = name; }
+      showErr('');
+      dlg.showModal();
+      (name ? last : input).focus();
+    };
+    $$('[data-login]').forEach((a) => a.addEventListener('click', open));
+    // الضغط خارج النافذة يغلقها
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    input.addEventListener('input', () => {
+      const v = input.value.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').slice(0, 30);
+      if (v !== input.value) input.value = v;
+      showErr('');
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = input.value.trim().toLowerCase();
+      if (!name) return showErr(T.addrEmpty);
+      if (!/^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/.test(name) || name.includes('--')) return showErr(T.addrBad);
+      try { localStorage.setItem(LAST, name); } catch { /* المتصفح يمنع التخزين */ }
+      window.location.href = shopUrl(name);
+    });
+  }
 
   const year = $('#year');
   if (year) year.textContent = new Date().getFullYear();
