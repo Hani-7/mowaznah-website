@@ -214,6 +214,19 @@
     });
   }
 
+  // مزايا الباقات: مفتوحة دائماً على الشاشات الكبيرة، ومطوية على الجوال
+  const planMore = $$('.plan-more');
+  if (planMore.length) {
+    const wide = window.matchMedia('(min-width: 1081px)');
+    const sync = () => planMore.forEach((d) => { d.open = wide.matches; d.classList.toggle('always-open', wide.matches); });
+    wide.addEventListener('change', sync);
+    sync();
+  }
+  // روابط «خدماتنا» تفتح قسم الإضافات والخدمات المطوي
+  const extras = $('.extras-wrap');
+  if (extras) $$('a[href$="#services"]').forEach((a) => a.addEventListener('click', () => { extras.open = true; }));
+  if (extras && location.hash === '#services') extras.open = true;
+
   const year = $('#year');
   if (year) year.textContent = new Date().getFullYear();
 })();
